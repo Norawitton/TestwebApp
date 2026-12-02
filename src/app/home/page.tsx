@@ -54,7 +54,10 @@ export default function HomePage() {
   const budgetRemaining = Math.max(0, budgetLimit - totalExpense);
   const usedPercent = percent(totalExpense, budgetLimit);
 
-  const catBreakdown = useMemo(() => categoryBreakdownWithPending(monthTx, 8), [monthTx]);
+  // ไม่จำกัดจำนวนหมวด (ไม่ส่ง n) — ผู้ใช้อยากเห็นทุกหมวดที่มีรายรับ/รายจ่าย
+  // ในวงกราฟนี้ ไม่ใช่แค่หมวดที่ใช้จ่ายเยอะๆ (เหมือนที่แก้ไว้แล้วที่หน้า
+  // วิเคราะห์)
+  const catBreakdown = useMemo(() => categoryBreakdownWithPending(monthTx), [monthTx]);
   const pendingExpense = useMemo(() => sumPending(monthTx, "expense"), [monthTx]);
   const pendingIncome = useMemo(() => sumPending(monthTx, "income"), [monthTx]);
   const income = useMemo(() => sumByType(monthTx, "income"), [monthTx]);
@@ -261,9 +264,7 @@ export default function HomePage() {
               />
               <div className="flex flex-1 flex-col gap-2">
                 {[
-                  ...catBreakdown
-                    .filter((c) => c.category !== "pending" && c.category !== "incomeTotal")
-                    .slice(0, 4),
+                  ...catBreakdown.filter((c) => c.category !== "pending" && c.category !== "incomeTotal"),
                   ...catBreakdown.filter(
                     (c) => c.category === "incomeTotal" || c.category === "pending"
                   ),
