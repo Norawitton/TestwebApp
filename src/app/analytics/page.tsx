@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { AppShell } from "@/components/nav/AppShell";
 import { ScreenHeader } from "@/components/ui/ScreenHeader";
 import { Card } from "@/components/ui/Card";
@@ -16,19 +16,21 @@ import {
   filterByMonth,
   monthlyComparisonSeries,
   recurringMerchants,
+  shiftMonthKey,
   sumByType,
   sumPending,
   topCategories,
   topMerchants,
 } from "@/lib/analytics";
-import { formatBaht } from "@/lib/format";
+import { formatBaht, formatThaiMonthYear } from "@/lib/format";
 import { CATEGORIES } from "@/lib/categories";
 import { buildAnalyticsInsights } from "@/lib/insights";
-import { Repeat } from "lucide-react";
+import { ChevronLeft, ChevronRight, Repeat } from "lucide-react";
 
 export default function AnalyticsPage() {
   const { transactions, budget, loading } = useAppData();
-  const monthKey = currentMonthKey();
+  const [monthKey, setMonthKey] = useState(currentMonthKey());
+  const isCurrentMonth = monthKey === currentMonthKey();
   const monthTx = useMemo(() => filterByMonth(transactions, monthKey), [transactions, monthKey]);
 
   const totalExpense = sumByType(monthTx, "expense");
@@ -65,7 +67,33 @@ export default function AnalyticsPage() {
     <AppShell>
       <ScreenHeader title="วิเคราะห์" />
 
-      <div className="flex flex-col gap-5 px-5 pb-4">
+      {/* Month picker — ควบคุม monthTx ที่ใช้กับทุกส่วนด้านล่างที่สรุปเฉพาะ
+          เดือน (ยอดรวม/กราฟรายวัน/สัดส่วนตามหมวดหมู่/ร้านค้าที่ใช้จ่ายบ่อย)
+          ให้ย้อนดูเดือนก่อนๆ เพื่อเทียบการใช้จ่ายได้ — ไม่กระทบ "เปรียบเทียบ
+          รายเดือน" (อิง 6 เดือนล่าสุดนับจากวันนี้เสมอ) กับ "ค่าใช้จ่ายประจำ"
+          (อิงประวัติทั้งหมด) ซึ่งตั้งใจให้คงที่ไม่ขึ้นกับเดือนที่เลือกดู */}
+      <div className="flex items-center justify-center gap-2 px-5 pb-1">
+        <button
+          onClick={() => setMonthKey((mk) => shiftMonthKey(mk, -1))}
+          aria-label="เดือนก่อนหน้า"
+          className="flex h-8 w-8 items-center justify-center rounded-full bg-ag-grayblue/70 active:bg-ag-grayblue"
+        >
+          <ChevronLeft size={16} color="#102A3A" />
+        </button>
+        <span className="rounded-full bg-ag-grayblue/50 px-3.5 py-1.5 text-sm font-semibold text-ag-text">
+          {formatThaiMonthYear(monthKey)}
+        </span>
+        <button
+          onClick={() => !isCurrentMonth && setMonthKey((mk) => shiftMonthKey(mk, 1))}
+          disabled={isCurrentMonth}
+          aria-label="เดือนถัดไป"
+          className="flex h-8 w-8 items-center justify-center rounded-full bg-ag-grayblue/70 active:bg-ag-grayblue disabled:opacity-30"
+        >
+          <ChevronRight size={16} color="#102A3A" />
+        </button>
+      </div>
+
+      <div className="flex flex-col gap-5 px-5 pb-4 pt-3">
         {/* Totals */}
         <div className="grid grid-cols-3 gap-2.5">
           <Card padded={false} className="p-3.5 text-center">
@@ -105,7 +133,9 @@ export default function AnalyticsPage() {
         {/* Daily spend */}
         <Card>
           <h2 className="mb-1 font-bold text-ag-text">รายจ่ายรายวัน</h2>
-          <p className="mb-2 text-xs text-ag-text-secondary">แนวโน้มการใช้จ่ายตลอดเดือนนี้</p>
+          <p className="mb-2 text-xs text-ag-text-secondary">
+            แนวโน้มการใช้จ่ายตลอดเดือน{isCurrentMonth ? "นี้" : ` ${formatThaiMonthYear(monthKey)}`}
+          </p>
           <DailySpendChart data={daily} />
         </Card>
 
