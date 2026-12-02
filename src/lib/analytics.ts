@@ -47,12 +47,17 @@ export function sumByCategory(transactions: Transaction[]): Record<CategoryId, n
   return result as Record<CategoryId, number>;
 }
 
-export function topCategories(transactions: Transaction[], n = 3): { category: CategoryId; amount: number }[] {
+// n ไม่ใส่มา = ไม่จำกัดจำนวน (คืนทุกหมวดที่มีรายจ่าย เรียงจากมากไปน้อย) —
+// ใส่ n มาเมื่อต้องการจำกัดจริงๆ (เช่น "3 หมวดที่ใช้จ่ายมากที่สุด")
+export function topCategories(
+  transactions: Transaction[],
+  n?: number
+): { category: CategoryId; amount: number }[] {
   const byCategory = sumByCategory(transactions);
-  return Object.entries(byCategory)
+  const sorted = Object.entries(byCategory)
     .map(([category, amount]) => ({ category: category as CategoryId, amount: amount as number }))
-    .sort((a, b) => b.amount - a.amount)
-    .slice(0, n);
+    .sort((a, b) => b.amount - a.amount);
+  return n === undefined ? sorted : sorted.slice(0, n);
 }
 
 // รวมยอดรายการที่ยังเป็น "pending" (ตรงข้ามกับ isConfirmed ด้านบน) — ใช้แสดง
@@ -65,10 +70,11 @@ export function sumPending(transactions: Transaction[], type: "expense" | "incom
 
 // เหมือน topCategories แต่แถมสไลซ์ "รายรับ" (ยอดรายรับรวมทั้งเดือน) และ
 // "รอยืนยัน" (รายจ่าย pending) ต่อท้าย เพื่อให้ CategoryDonut แสดงทั้งรายจ่าย
-// แยกหมวด, ยอดรายรับ, และเงินที่ยังไม่ยืนยัน อยู่ในวงเดียวกัน
+// แยกหมวด, ยอดรายรับ, และเงินที่ยังไม่ยืนยัน อยู่ในวงเดียวกัน — n ไม่ใส่มา =
+// ไม่จำกัดจำนวนหมวดรายจ่าย (เหมือน topCategories ด้านบน)
 export function categoryBreakdownWithPending(
   transactions: Transaction[],
-  n = 8
+  n?: number
 ): { category: CategoryId; amount: number }[] {
   const confirmed = topCategories(transactions, n);
   const income = sumByType(transactions, "income");

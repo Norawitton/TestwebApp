@@ -39,7 +39,10 @@ export default function AnalyticsPage() {
   const comparison = useMemo(() => monthlyComparisonSeries(transactions, 6), [transactions]);
   const catBreakdown = useMemo(() => topCategories(monthTx, 8), [monthTx]);
   const top3 = catBreakdown.slice(0, 3);
-  const donutBreakdown = useMemo(() => categoryBreakdownWithPending(monthTx, 8), [monthTx]);
+  // ไม่จำกัดจำนวนหมวด (ไม่ส่ง n) ต่างจาก catBreakdown/top3 ด้านล่างที่ยังจำกัด
+  // ไว้ที่ 8/3 ตามเดิม — ผู้ใช้อยากเห็นทุกหมวดที่มีรายรับ/รายจ่ายในวงกราฟนี้
+  // ไม่ใช่แค่หมวดที่ใช้จ่ายเยอะๆ
+  const donutBreakdown = useMemo(() => categoryBreakdownWithPending(monthTx), [monthTx]);
   const pendingExpense = useMemo(() => sumPending(monthTx, "expense"), [monthTx]);
   const pendingIncome = useMemo(() => sumPending(monthTx, "income"), [monthTx]);
   const merchants = useMemo(() => topMerchants(monthTx, 5), [monthTx]);
@@ -132,9 +135,7 @@ export default function AnalyticsPage() {
             />
             <div className="flex flex-1 flex-col gap-2">
               {[
-                ...donutBreakdown
-                  .filter((c) => c.category !== "pending" && c.category !== "incomeTotal")
-                  .slice(0, 5),
+                ...donutBreakdown.filter((c) => c.category !== "pending" && c.category !== "incomeTotal"),
                 ...donutBreakdown.filter(
                   (c) => c.category === "incomeTotal" || c.category === "pending"
                 ),
